@@ -16,18 +16,12 @@ function sortProductList(list, sortMode) {
     const soldB = Number(b.realSales) || 0;
 
     if (sortMode === 'smart_rank') {
-      // ১. ইন-স্টক প্রোডাক্ট আগে (উপরে), আউট-অফ-স্টক নিচে
       const inStockA = stockA > 0 ? 1 : 0;
       const inStockB = stockB > 0 ? 1 : 0;
       if (inStockB !== inStockA) return inStockB - inStockA;
 
-      // ২. বেশি সেল হওয়া প্রোডাক্ট আগে (উপরে)
       if (soldB !== soldA) return soldB - soldA;
-
-      // ৩. বেশি স্টক থাকা প্রোডাক্ট আগে (উপরে)
       if (stockB !== stockA) return stockB - stockA;
-
-      // ৪. প্রাইস অনুযায়ী সাজানো (বেশি দাম আগে)
       return priceB - priceA;
     }
 
@@ -255,7 +249,7 @@ function ShopContent({ initialProducts, initialAnnouncementText }) {
             display: 'flex',
             justifyContent: 'center',
             gap: '10px',
-            marginBottom: '20px',
+            marginBottom: '22px',
             flexWrap: 'wrap',
           }}
         >
@@ -292,51 +286,30 @@ function ShopContent({ initialProducts, initialAnnouncementText }) {
           ))}
         </div>
 
-        {/* স্টক, সেল ও প্রাইস অনুযায়ী সাজানোর কন্ট্রোল */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            alignItems: 'center',
-            gap: '10px',
-            marginBottom: '30px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <label
-            htmlFor="productSortSelect"
-            style={{
-              fontSize: '11px',
-              textTransform: 'uppercase',
-              letterSpacing: '1px',
-              fontWeight: '600',
-              color: '#555',
-            }}
-          >
-            Sort By:
-          </label>
-          <select
-            id="productSortSelect"
-            value={sortBy}
-            onChange={(e) => handleSortChange(e.target.value)}
-            style={{
-              backgroundColor: '#FFF',
-              color: '#080808',
-              border: '1px solid #D4AF7C',
-              padding: '8px 14px',
-              fontSize: '12px',
-              fontWeight: '600',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              outline: 'none',
-            }}
-          >
-            <option value="smart_rank">Stock + Top Selling (Recommended)</option>
-            <option value="sales_high_low">Most Sold (High to Low)</option>
-            <option value="stock_high_low">Stock Available (High to Low)</option>
-            <option value="price_high_low">Price (High to Low)</option>
-            <option value="price_low_high">Price (Low to High)</option>
-          </select>
+        {/* পিসি ও মোবাইল উভয় ডিভাইসে প্রিমিয়াম নিচের দিকে নামা Sort Dropdown */}
+        <div className="sort-bar-wrapper">
+          <div className="sort-control-box">
+            <label htmlFor="productSortSelect" className="sort-label">
+              Sort By
+            </label>
+            <div className="sort-select-wrap">
+              <select
+                id="productSortSelect"
+                value={sortBy}
+                onChange={(e) => handleSortChange(e.target.value)}
+                className="premium-sort-select"
+              >
+                <option value="smart_rank">Stock + Top Selling (Recommended)</option>
+                <option value="sales_high_low">Most Sold (High to Low)</option>
+                <option value="stock_high_low">Stock Available (High to Low)</option>
+                <option value="price_high_low">Price (High to Low)</option>
+                <option value="price_low_high">Price (Low to High)</option>
+              </select>
+              <span className="sort-chevron" aria-hidden="true">
+                ▾
+              </span>
+            </div>
+          </div>
         </div>
 
         {filteredProducts.length === 0 ? (
@@ -542,6 +515,89 @@ function ShopContent({ initialProducts, initialAnnouncementText }) {
       </main>
       <BottomNav />
       <style jsx global>{`
+        .sort-bar-wrapper {
+          display: flex;
+          justify-content: flex-end;
+          margin-bottom: 30px;
+        }
+
+        .sort-control-box {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          background-color: #ffffff;
+          border: 1px solid #e3d5be;
+          border-radius: 8px;
+          padding: 6px 10px 6px 14px;
+          box-shadow: 0 4px 16px rgba(8, 8, 8, 0.05);
+          transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .sort-control-box:focus-within {
+          border-color: #d4af7c;
+          box-shadow: 0 6px 20px rgba(212, 175, 124, 0.22);
+        }
+
+        .sort-label {
+          font-size: 10px;
+          text-transform: uppercase;
+          letter-spacing: 1.4px;
+          font-weight: 700;
+          color: #6f6556;
+          white-space: nowrap;
+        }
+
+        .sort-select-wrap {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+        }
+
+        .premium-sort-select {
+          appearance: none;
+          -webkit-appearance: none;
+          -moz-appearance: none;
+          background-color: #faf9f6;
+          color: #080808;
+          border: 1px solid #d4af7c;
+          border-radius: 6px;
+          padding: 9px 34px 9px 14px;
+          font-size: 12px;
+          font-weight: 600;
+          font-family: 'Montserrat', sans-serif;
+          cursor: pointer;
+          outline: none;
+          min-width: 245px;
+          transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .premium-sort-select:hover,
+        .premium-sort-select:focus {
+          background-color: #080808;
+          color: #faf9f6;
+          border-color: #080808;
+        }
+
+        .premium-sort-select option {
+          background-color: #faf9f6;
+          color: #080808;
+          font-weight: 600;
+          padding: 10px;
+        }
+
+        .sort-chevron {
+          position: absolute;
+          right: 12px;
+          pointer-events: none;
+          font-size: 13px;
+          color: #d4af7c;
+          transition: transform 0.2s ease;
+        }
+
+        .sort-select-wrap:focus-within .sort-chevron {
+          transform: rotate(180deg);
+        }
+
         @media (max-width: 767px) {
           .desktop-nav {
             display: none !important;
@@ -549,6 +605,28 @@ function ShopContent({ initialProducts, initialAnnouncementText }) {
           .product-grid {
             grid-template-columns: 1fr !important;
             gap: 20px !important;
+          }
+          .sort-bar-wrapper {
+            justify-content: stretch;
+            margin-bottom: 24px;
+          }
+          .sort-control-box {
+            width: 100%;
+            justify-content: space-between;
+            box-sizing: border-box;
+            padding: 8px 10px 8px 14px;
+            border-radius: 10px;
+          }
+          .sort-select-wrap {
+            flex: 1;
+            max-width: 72%;
+          }
+          .premium-sort-select {
+            width: 100%;
+            min-width: 0;
+            padding: 11px 34px 11px 12px;
+            font-size: 12px;
+            border-radius: 8px;
           }
         }
       `}</style>
