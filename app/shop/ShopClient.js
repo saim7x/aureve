@@ -4,29 +4,91 @@ import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import BottomNav from '../components/BottomNav';
 
+function sortProductList(list, sortMode) {
+  const arr = [...(list || [])];
+
+  return arr.sort((a, b) => {
+    const stockA = a.stock !== undefined && a.stock !== null ? Number(a.stock) : 0;
+    const stockB = b.stock !== undefined && b.stock !== null ? Number(b.stock) : 0;
+    const priceA = parseFloat(a.price) || 0;
+    const priceB = parseFloat(b.price) || 0;
+    const soldA = Number(a.realSales) || 0;
+    const soldB = Number(b.realSales) || 0;
+
+    if (sortMode === 'smart_rank') {
+      // ১. ইন-স্টক প্রোডাক্ট আগে (উপরে), আউট-অফ-স্টক নিচে
+      const inStockA = stockA > 0 ? 1 : 0;
+      const inStockB = stockB > 0 ? 1 : 0;
+      if (inStockB !== inStockA) return inStockB - inStockA;
+
+      // ২. বেশি সেল হওয়া প্রোডাক্ট আগে (উপরে)
+      if (soldB !== soldA) return soldB - soldA;
+
+      // ৩. বেশি স্টক থাকা প্রোডাক্ট আগে (উপরে)
+      if (stockB !== stockA) return stockB - stockA;
+
+      // ৪. প্রাইস অনুযায়ী সাজানো (বেশি দাম আগে)
+      return priceB - priceA;
+    }
+
+    if (sortMode === 'stock_high_low') {
+      if (stockB !== stockA) return stockB - stockA;
+      if (soldB !== soldA) return soldB - soldA;
+      return priceB - priceA;
+    }
+
+    if (sortMode === 'sales_high_low') {
+      if (soldB !== soldA) return soldB - soldA;
+      if (stockB !== stockA) return stockB - stockA;
+      return priceB - priceA;
+    }
+
+    if (sortMode === 'price_high_low') {
+      if (priceB !== priceA) return priceB - priceA;
+      if (soldB !== soldA) return soldB - soldA;
+      return stockB - stockA;
+    }
+
+    if (sortMode === 'price_low_high') {
+      if (priceA !== priceB) return priceA - priceB;
+      if (soldB !== soldA) return soldB - soldA;
+      return stockB - stockA;
+    }
+
+    return 0;
+  });
+}
+
 function ShopContent({ initialProducts, initialAnnouncementText }) {
   const router = useRouter();
   const [products] = useState(initialProducts || []);
-  const [filteredProducts, setFilteredProducts] = useState(initialProducts || []);
+  const [sortBy, setSortBy] = useState('smart_rank');
+  const [filteredProducts, setFilteredProducts] = useState(() =>
+    sortProductList(initialProducts || [], 'smart_rank')
+  );
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [cartCount, setCartCount] = useState(0);
 
   const searchParams = useSearchParams();
   const catQuery = searchParams.get('category');
 
+  const applyFilterAndSort = (cat, currentSort) => {
+    const baseList =
+      !cat || cat.toLowerCase() === 'all'
+        ? products
+        : products.filter((p) => {
+            const pCat = (p.category || '').trim().toLowerCase();
+            const targetCat = cat.trim().toLowerCase();
+            return pCat === targetCat || pCat.includes(targetCat);
+          });
+
+    setFilteredProducts(sortProductList(baseList, currentSort));
+  };
+
   useEffect(() => {
-    if (catQuery) {
-      setSelectedCategory(catQuery);
-      const filtered = products.filter((p) => {
-        const pCat = (p.category || '').trim().toLowerCase();
-        const targetCat = catQuery.trim().toLowerCase();
-        return pCat === targetCat || pCat.includes(targetCat);
-      });
-      setFilteredProducts(filtered);
-    } else {
-      setSelectedCategory('All');
-      setFilteredProducts(products);
-    }
+    const activeCat = catQuery || 'All';
+    setSelectedCategory(activeCat);
+    applyFilterAndSort(activeCat, sortBy);
 
     const cart = JSON.parse(localStorage.getItem('aureve_cart')) || [];
     setCartCount(cart.reduce((sum, item) => sum + item.quantity, 0));
@@ -34,16 +96,12 @@ function ShopContent({ initialProducts, initialAnnouncementText }) {
 
   const filterCategory = (cat) => {
     setSelectedCategory(cat);
-    if (cat.toLowerCase() === 'all') {
-      setFilteredProducts(products);
-    } else {
-      const filtered = products.filter((p) => {
-        const pCat = (p.category || '').trim().toLowerCase();
-        const targetCat = cat.trim().toLowerCase();
-        return pCat === targetCat || pCat.includes(targetCat);
-      });
-      setFilteredProducts(filtered);
-    }
+    applyFilterAndSort(cat, sortBy);
+  };
+
+  const handleSortChange = (newSort) => {
+    setSortBy(newSort);
+    applyFilterAndSort(selectedCategory, newSort);
   };
 
   return (
@@ -197,7 +255,7 @@ function ShopContent({ initialProducts, initialAnnouncementText }) {
             display: 'flex',
             justifyContent: 'center',
             gap: '10px',
-            marginBottom: '40px',
+            marginBottom: '20px',
             flexWrap: 'wrap',
           }}
         >
@@ -232,6 +290,53 @@ function ShopContent({ initialProducts, initialAnnouncementText }) {
               {cat.label}
             </button>
           ))}
+        </div>
+
+        {/* স্টক, সেল ও প্রাইস অনুযায়ী সাজানোর কন্ট্রোল */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            gap: '10px',
+            marginBottom: '30px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <label
+            htmlFor="productSortSelect"
+            style={{
+              fontSize: '11px',
+              textTransform: 'uppercase',
+              letterSpacing: '1px',
+              fontWeight: '600',
+              color: '#555',
+            }}
+          >
+            Sort By:
+          </label>
+          <select
+            id="productSortSelect"
+            value={sortBy}
+            onChange={(e) => handleSortChange(e.target.value)}
+            style={{
+              backgroundColor: '#FFF',
+              color: '#080808',
+              border: '1px solid #D4AF7C',
+              padding: '8px 14px',
+              fontSize: '12px',
+              fontWeight: '600',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              outline: 'none',
+            }}
+          >
+            <option value="smart_rank">Stock + Top Selling (Recommended)</option>
+            <option value="sales_high_low">Most Sold (High to Low)</option>
+            <option value="stock_high_low">Stock Available (High to Low)</option>
+            <option value="price_high_low">Price (High to Low)</option>
+            <option value="price_low_high">Price (Low to High)</option>
+          </select>
         </div>
 
         {filteredProducts.length === 0 ? (
